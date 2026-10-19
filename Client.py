@@ -177,14 +177,19 @@ class Game:
         :param popup: popup window
         :return: None
         """
-        self.player.name = popup.name.get()
+        name = popup.name.get().strip()
+        if name == "":
+            # Empty message is never sent through the socket, so the server would wait forever
+            popup.showError("Please enter your name")
+            return
+
+        self.player.name = name
         if popup.ip.get() != "":
             self.lan.updateIp(popup.ip.get())
 
         popup.root.destroy()
 
-    def createPopup(self):
-        popup = Popup()
+    def createPopup(self, popup):
         popup.updateButtonCommand(lambda: self.getNameAndIp(popup))
         popup.run()
 
@@ -287,13 +292,15 @@ class Game:
 
 
 if __name__ == '__main__':
+    # Tk must be created before pygame's window, otherwise it crashes on macOS
+    popup = Popup()
     game = Game()
 
     # Draw so game is visible during player name input
     game.draw()
     pygame.display.update()
 
-    game.createPopup()
+    game.createPopup(popup)
 
     game.lan.connect_with_server()
 

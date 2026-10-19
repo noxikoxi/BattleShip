@@ -23,14 +23,18 @@ class Popup:
         self.ip = ttk.Entry(self.root)
         self.ip.pack()
 
-        space = ttk.Label(self.root, text="", font='Times 18', padding=10)
-        space.pack()
+        # Empty space, also used to display validation errors
+        self.errorLabel = ttk.Label(self.root, text="", font='Times 18', padding=10, foreground='red')
+        self.errorLabel.pack()
 
         self.playBtn = ttk.Button(self.root, text="PLAY", padding=10)
         self.playBtn.pack()
 
     def updateButtonCommand(self, func):
         self.playBtn['command'] = func
+
+    def showError(self, message):
+        self.errorLabel['text'] = message
 
     def run(self):
         self.root.mainloop()
