@@ -4,10 +4,10 @@ import Settings as S
 
 _BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _ASSET_MAP = {
-    1: "PatrolBoat1.png",
-    2: "Cruiser1.png",
+    1: "PatrolBoat.png",
+    2: "Cruiser.png",
     3: "BattleShip.png",
-    4: "AircraftCarrier1.png",
+    4: "AircraftCarrier.png",
 }
 
 
@@ -41,7 +41,7 @@ class Ship(pygame.sprite.Sprite):
         if cached is not None:
             return cached
 
-        asset_path = os.path.join(_BASE_DIR, "Assets", _ASSET_MAP.get(size, "PatrolBoat1.png"))
+        asset_path = os.path.join(_BASE_DIR, "Assets", _ASSET_MAP.get(size, "PatrolBoat.png"))
         span = S.BLOCK_SIZE * size + S.CELL_GAP * (size - 1)
         surf = pygame.transform.scale(pygame.image.load(asset_path).convert_alpha(), (span, S.BLOCK_SIZE))
         if direction == 1:
