@@ -1,39 +1,54 @@
-from Settings import pygame, BLOCK_COLOR
+import pygame
+import Settings as S
 
 
-# A simple button
 class Button:
-    def __init__(self, position, text, font):
-        self.border_width = 5
-        self.width = 150
-        self.height = 80
-        self.pos = position
-
-        self.image = pygame.Surface((self.width - 2 * self.border_width, self.height - 2 * self.border_width))
-        self.image.fill(BLOCK_COLOR)
-        self.rect = self.image.get_rect(topleft=(position[0] + self.border_width, position[1] + self.border_width))
-
-        # Text
-        self.font = font
+    def __init__(
+        self,
+        position: tuple[int, int],
+        text: str,
+        font: pygame.font.Font,
+        size: tuple[int, int] = (160, 48),
+        bg_color=S.ACCENT_PRIMARY,
+        hover_color=S.ACCENT_PRIMARY_HOVER,
+        text_color=S.TEXT_COLOR,
+        border_color=None,
+        radius: int = 10,
+    ):
+        self.rect = pygame.Rect(position[0], position[1], size[0], size[1])
         self.text = text
-        self.fontColor = (45, 45, 45)
+        self.font = font
+        self.bg_color = bg_color
+        self.hover_color = hover_color
+        self.text_color = text_color
+        self.border_color = border_color
+        self.radius = radius
 
-    def draw(self, surface):
-        # border
-        pygame.draw.rect(surface, (0, 0, 0), pygame.Rect(self.pos, (self.width, self.height)))
+        self.enabled = True
+        self.hovered = False
 
-        # Inside
-        surface.blit(self.image, self.rect)
+    def update_hover(self, mouse_pos: tuple[int, int]):
+        self.hovered = self.enabled and self.rect.collidepoint(mouse_pos)
 
-        # Text
-        surface.blit(self.font.render(self.text, True, self.fontColor),
-                     (self.pos[0] + self.width/2 - self.font.size(self.text)[0] / 2,
-                      self.pos[1] + self.height/2 - self.font.size(self.text)[1] / 2))
+    def is_clicked(self, event: pygame.event.Event) -> bool:
+        return (
+            self.enabled
+            and event.type == pygame.MOUSEBUTTONDOWN
+            and event.button == 1
+            and self.rect.collidepoint(event.pos)
+        )
 
-    def hover(self, mousePos):
-        if self.rect.collidepoint(mousePos):
-            self.fontColor = BLOCK_COLOR
-            self.image.fill((45, 45, 45))
+    def draw(self, surface: pygame.Surface):
+        if not self.enabled:
+            fill, fg, border = S.BUTTON_DISABLED, S.TEXT_MUTED, S.PANEL_BORDER
         else:
-            self.fontColor = (45, 45, 45)
-            self.image.fill(BLOCK_COLOR)
+            fill = self.hover_color if self.hovered else self.bg_color
+            fg = self.text_color
+            border = self.border_color
+
+        pygame.draw.rect(surface, fill, self.rect, border_radius=self.radius)
+        if border is not None:
+            pygame.draw.rect(surface, border, self.rect, width=2, border_radius=self.radius)
+
+        text_surf = self.font.render(self.text, True, fg)
+        surface.blit(text_surf, text_surf.get_rect(center=self.rect.center))

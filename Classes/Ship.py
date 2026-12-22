@@ -1,40 +1,63 @@
-from Settings import BLOCK_SIZE, OFFSET_X, OFFSET_Y, pygame
+import os
+import pygame
+import Settings as S
+
+_BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_ASSET_MAP = {
+    1: "PatrolBoat1.png",
+    2: "Cruiser1.png",
+    3: "BattleShip.png",
+    4: "AircraftCarrier1.png",
+}
 
 
-# Class representing a ship
 class Ship(pygame.sprite.Sprite):
-    def __init__(self, size, startBlock, direction, *groups):
+    _sprite_cache: dict[tuple[int, int], pygame.Surface] = {}
+
+    def __init__(self, size: int, start_block: tuple[int, int], direction: int, *groups):
         """
-            Ship placement starts on startBlock and goes with specific direction
-        :param size: Ship Size
-        :param startBlock: Ship Start Block
-        :param direction: Ship Direction (0 - horizontal, 1 - vertical)
-        :param groups: Pygame Group
+        :param size: Ship length in blocks (1..4)
+        :param start_block: (row, col)
+        :param direction: 0 = horizontal, 1 = vertical
         """
         super().__init__(*groups)
         self.size = size
-        self.startBlock = startBlock
+        self.start_block = start_block
         self.direction = direction
-
-        # Number of shots ship took (If equal to size ship is sunk)
         self.shots = 0
 
-        asset_name = "PatrolBoat1.png"
-
-        if size == 2:
-            asset_name = "Cruiser1.png"
-        elif size == 3:
-            asset_name = "BattleShip.png"
-        elif size == 4:
-            asset_name = "AircraftCarrier1.png"
-
-        self.image = pygame.transform.scale(pygame.image.load(f'Assets/{asset_name}').convert_alpha(),
-                                            (BLOCK_SIZE * size + (size - 1), BLOCK_SIZE))
-        if direction == 1:  # vertical
-            self.image = pygame.transform.rotate(self.image, 90)
-
+        self.image = self._get_surface(size, direction)
         self.rect = self.image.get_rect(
-            topleft=(startBlock[1] * (BLOCK_SIZE + 1) + OFFSET_X, startBlock[0] * (BLOCK_SIZE + 1) + OFFSET_Y))
+            topleft=(
+                start_block[1] * (S.BLOCK_SIZE + S.CELL_GAP) + S.OFFSET_X,
+                start_block[0] * (S.BLOCK_SIZE + S.CELL_GAP) + S.OFFSET_Y,
+            )
+        )
+
+    @classmethod
+    def _get_surface(cls, size: int, direction: int) -> pygame.Surface:
+        key = (size, direction)
+        cached = cls._sprite_cache.get(key)
+        if cached is not None:
+            return cached
+
+        asset_path = os.path.join(_BASE_DIR, "Assets", _ASSET_MAP.get(size, "PatrolBoat1.png"))
+        span = S.BLOCK_SIZE * size + S.CELL_GAP * (size - 1)
+        surf = pygame.transform.scale(pygame.image.load(asset_path).convert_alpha(), (span, S.BLOCK_SIZE))
+        if direction == 1:
+            surf = pygame.transform.rotate(surf, 90)
+        cls._sprite_cache[key] = surf
+        return surf
+
+    @property
+    def is_sunk(self) -> bool:
+        return self.shots >= self.size
+
+    def cells(self) -> list[tuple[int, int]]:
+        row, col = self.start_block
+        if self.direction == 0:
+            return [(row, col + i) for i in range(self.size)]
+        return [(row + i, col) for i in range(self.size)]
 
     def __repr__(self):
-        return f'Ship(size: {self.size}, StartBlock: {self.startBlock}, Direction: {self.direction})'
+        return f"Ship(size={self.size}, start_block={self.start_block}, direction={self.direction})"

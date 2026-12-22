@@ -1,70 +1,68 @@
 import random
-from Settings import pygame, START_SHIPS, MAP_SIZE
-from Classes.Block import Block
+import pygame
+import Settings as S
 from Classes.Ship import Ship
 
 
 class Player:
     def __init__(self):
-        self.shipsGroup = pygame.sprite.Group()
-        self.ships = []
+        self.ships_group = pygame.sprite.Group()
+        self.ships: list[Ship] = []
         self.name = "Player"
-        self.shipsDestroyed = 0
+        self.ships_destroyed = 0
 
-    def randomShipPlacement(self, board):
-        # Ship placements starts from the biggest ship
-        for ship_size in list(START_SHIPS.keys())[::-1]:
-            for _ in range(START_SHIPS[ship_size]):
-                ship_placed = False
+    @property
+    def ships_remaining(self) -> int:
+        return sum(1 for ship in self.ships if not ship.is_sunk)
 
-                while not ship_placed:
-                    board_row = random.randint(0, MAP_SIZE - 1)
-                    board_col = random.randint(0, MAP_SIZE - 1)
+    def clear_fleet(self, board):
+        self.ships_group.empty()
+        self.ships.clear()
+        self.ships_destroyed = 0
+        for row in board:
+            for block in row:
+                block.reset()
 
-                    # Random Start Block
-                    while not Block.checkNeighbours(board, (board_row, board_col)):
-                        board_row = random.randint(0, MAP_SIZE - 1)
-                        board_col = random.randint(0, MAP_SIZE - 1)
+    def random_ship_placement(self, board):
+        """Randomly place the full fleet on board without touching (including diagonals)."""
+        for _restart in range(50):
+            self.clear_fleet(board)
+            if self._try_place_all(board):
+                return
+        raise RuntimeError("Failed to generate a valid ship placement.")
 
-                    dirs = [0, 1]
-                    direction = random.choice(dirs)
+    def _try_place_all(self, board) -> bool:
+        for ship_size in sorted(S.START_SHIPS.keys(), reverse=True):
+            for _ in range(S.START_SHIPS[ship_size]):
+                if not self._place_single_ship(board, ship_size):
+                    return False
+        return True
 
-                    start_pos = (board_row, board_col)
+    def _place_single_ship(self, board, ship_size: int) -> bool:
+        for _attempt in range(300):
+            row = random.randint(0, S.MAP_SIZE - 1)
+            col = random.randint(0, S.MAP_SIZE - 1)
+            dirs = [0, 1]
+            random.shuffle(dirs)
 
-                    if ship_size > 1:
-                        # Check every direction
-                        while len(dirs) != 0:
-                            direction = random.choice(dirs)
-                            # Check if Ship can fit on the board in specific direction
-                            if direction == 0:  # Horizontal
-                                if board_col + ship_size > MAP_SIZE:
-                                    dirs.remove(direction)
-                                    continue
-                            elif direction == 1:  # Vertical
-                                if board_row + ship_size > MAP_SIZE:
-                                    dirs.remove(direction)
-                                    continue
+            for direction in dirs:
+                if self._can_place(board, row, col, direction, ship_size):
+                    ship = Ship(ship_size, (row, col), direction, self.ships_group)
+                    self.ships.append(ship)
+                    for r, c in ship.cells():
+                        board[r][c].ship = ship
+                    return True
+        return False
 
-                            board_row, board_col = start_pos
-                            i = 1
+    @staticmethod
+    def _can_place(board, start_row: int, start_col: int, direction: int, size: int) -> bool:
+        end_row = start_row + (size - 1 if direction == 1 else 0)
+        end_col = start_col + (size - 1 if direction == 0 else 0)
+        if end_row >= S.MAP_SIZE or end_col >= S.MAP_SIZE:
+            return False
 
-                            while i != ship_size:
-                                if direction == 0:  # check next columns
-                                    board_col += 1
-                                else:  # check next rows
-                                    board_row += 1
-                                if not Block.checkNeighbours(board, (board_row, board_col), direction):
-                                    dirs.remove(direction)
-                                    break
-                                i += 1
-
-                            if i == ship_size:  # There is no need to check other direction
-                                break
-
-                    if len(dirs) != 0:
-                        self.ships.append(Ship(ship_size, start_pos, direction, self.shipsGroup))
-                        for i in range(ship_size):
-                            board[start_pos[0] + i if direction == 1 else start_pos[0]][
-                                start_pos[1] + i if direction == 0 else start_pos[1]].ship = self.ships[-1]
-
-                        ship_placed = True
+        for r in range(max(0, start_row - 1), min(S.MAP_SIZE, end_row + 2)):
+            for c in range(max(0, start_col - 1), min(S.MAP_SIZE, end_col + 2)):
+                if board[r][c].ship is not None:
+                    return False
+        return True

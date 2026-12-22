@@ -5,9 +5,10 @@
 ---
 
 ## How to start the game:
-- Run Server.py (python Server.py).
-- Run Client.py twice (for each player).
-- If you want to play on one PC you may leave IP filed as blank, it will take your PC IP, otherwise type IP of the computer running Server.py
+- Run `Client.py` twice (once for each player): `python3 Client.py`.
+- **Player 1** enters their name and clicks **HOST GAME** (starts the LAN server automatically inside the game and shows the LAN IP to share).
+- **Player 2** enters their name, types Player 1's IP (or leaves it blank if playing on the same PC), and clicks **JOIN GAME**.
+- *(Optional)* You can still run a dedicated standalone server via `python3 Server.py` and have both players use **JOIN GAME**.
 
 ---
 
@@ -31,20 +32,17 @@
 ---
 
 ## How to Play?
-- After launching the game, you will be prompted to enter your name and the server's IP address.
-- If the client is running on the same machine as the server, you can leave the IP address field blank; it will be fetched from the system.
-- The game window displays two grids: one for the player and one for the opponent.
-- On the player's grid, all of their ships are visible.
-- On the opponent's grid, all blocks are initially unknown, but as the game progresses, the blocks will indicate the contents of the opponent's grid after each shot:
-    - An orange circle means the shot hit water.
-    - A red block means a ship was hit.
-    - A black block means a ship has been sunk.
-- To make a move, select a block from the opponent's grid on the right side.
-- You can select a block by clicking the left mouse button. The selected block will be highlighted in orange. To confirm the shot, click the "Shoot" button at the bottom of the window.
-- An orange circle on your grid indicates that the opponent shot and missed.
-- A red block on your grid indicates that the opponent hit one of your ships.
-- After the game ends, the server will automatically shut down. You can close the game window by pressing the *q* key.
-- If any connection issues occur, the game will automatically close.
+- Launch `Client.py` — everything runs in a single Pygame window (no separate Tkinter popup).
+- Enter your captain name and either click **HOST GAME** or enter the host's IP and click **JOIN GAME** (leave IP blank for localhost).
+- While waiting for an opponent in the lobby, you can click **REROLL FLEET** to randomize your ship layout.
+- The game window displays two grids: **Your Fleet** on the left and **Enemy Waters** on the right.
+- On the opponent's grid, cells show the results of your shots:
+    - A pale blue circle means the shot hit water (miss).
+    - A red cell with a white cross (`X`) means a ship was hit.
+    - A dark red bordered cell with a red cross means a ship has been sunk; surrounding cells are automatically marked as clear.
+- On your turn, click a cell on **Enemy Waters** to target it (amber highlight), then either click the same cell again, click **SHOOT**, or press `Space` / `Enter` to fire.
+- The opponent's latest shot on your board is outlined in gold.
+- After the game ends, a victory/defeat summary appears where you can return to the menu to play again or quit (`Q` / `Esc`).
 
 ---
 
@@ -61,16 +59,15 @@
 
 ### Classes
 
-The implementation includes the following classes: `Block`, `Button`, `Player`, `Popup`, `Ship`, `SpriteGroup`, `Server`, `Client`, `Game`.
-- `Block` is a class that represents a single square on the grid, with methods for marking hits and misses.
-- `Button` is a class used to create the "Shoot" button, which allows the player to make a move.
-- `Player` is a class representing the player. It stores all ships and includes a method to randomly place them on the grid.
-- `Popup` is a class responsible for getting the player’s name and the server IP address.
-- `Ship` is a class representing a ship.
-- `SpriteGroup` inherits from *pygame.sprite.Group* and overrides the `Draw` method to take the screen into account when drawing.
-- `Server` is the game server implementation responsible for relaying information between players.
+The implementation includes the following classes: `Block`, `Button`, `TextInput`, `Player`, `Ship`, `Server`, `Client`, `Game`.
+- `Block` is a class that represents a single square on the grid, with semantic states (`water`, `miss`, `auto_clear`, `hit`, `sunk`) and overlay drawing.
+- `Button` is a rounded UI button with hover, disabled, and click handling.
+- `TextInput` is a single-line Pygame text input widget used in the main menu.
+- `Player` is a class representing the player. It stores all ships and includes a method to randomly place (and reroll) them on the grid.
+- `Ship` is a class representing a ship with cached scaled/rotated sprites.
+- `Server` is the game server implementation responsible for relaying line-delimited TCP messages between players and distributing turns.
 - `Client` is the class that handles communication with the server.
-- `Game` is the class that manages the game logic.
+- `Game` is the class that manages the UI state machine (`MENU`, `WAITING`, `PLAYING`, `GAME_OVER`) and game logic.
 
 ### Key Details
 - The `Ship` class keeps track of hits on a ship, allowing the game to determine when it has been sunk.
